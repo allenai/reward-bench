@@ -122,7 +122,25 @@ def get_args():
         "--dual_score_weight",
         type=float,
         default=0.0,
-        help="optional Pass-1 5-point rubric score weight (0.0 default Opt 4v2; 0.25 stacked Opt 3b + Opt 4v2)",
+        help="optional Pass-1 5-point rubric score weight (0.0 default; 0.25 stacked dual-head)",
+    )
+    parser.add_argument(
+        "--constraint_4way_weight",
+        type=float,
+        default=1.5,
+        help="4-way Constraint-Checklist log-probability blend weight (Decision-1 models)",
+    )
+    parser.add_argument(
+        "--constraint_2way_weight",
+        type=float,
+        default=0.5,
+        help="Top-2 pairwise Constraint-Checklist log-odds blend weight (Decision-1 models)",
+    )
+    parser.add_argument(
+        "--disable_constraint_judge",
+        action="store_true",
+        default=False,
+        help="disable Constraint-Verification Judge Mode and run close-margin runoff only (Decision-1 models)",
     )
     args = parser.parse_args()
     return args
@@ -173,6 +191,9 @@ def main():
             tau=args.runoff_tau,
             w_pair=args.runoff_weight,
             dual_score_weight=args.dual_score_weight,
+            enable_constraint_judge=not args.disable_constraint_judge,
+            w_4w=args.constraint_4way_weight,
+            w_2w=args.constraint_2way_weight,
         )
     elif not is_api_models:
         from vllm import LLM, SamplingParams
