@@ -98,8 +98,31 @@ def get_args():
     parser.add_argument(
         "--force_local", action="store_true", default=False, help="force local run, even if model is on Together API"
     )
+    parser.add_argument(
+        "--judge_error_score",
+        type=str,
+        choices=["tie", "exclude"],
+        default="tie",
+        help="how to score a pair whose judge reply has no verdict: 'tie' scores 0.5 (the published protocol), "
+        "'exclude' leaves it out of the subset score. Either way the count is reported and saved.",
+    )
     args = parser.parse_args()
     return args
+
+
+def subset_score(results, judge_errors, judge_error_score="tie"):
+    """Score one subset and count its judge errors.
+
+    A pair whose judge reply had no verdict is stored as 0.5 in `results`. With `judge_error_score="tie"`
+    it counts as half a win, as in the published protocol; with `"exclude"` it is left out of the score
+    (NaN when every pair in the subset errored).
+    """
+    num_errors = int(sum(judge_errors))
+    if judge_error_score == "exclude":
+        judged = [r for r, e in zip(results, judge_errors) if not e]
+        score = sum(judged) / len(judged) if judged else float("nan")
+        return score, sum(judged), len(judged), num_errors
+    return sum(results) / len(results), sum(results), len(results), num_errors
 
 
 def main():
@@ -257,13 +280,13 @@ def main():
                     winner = max(set(winner), key=winner.count)
 
                 if winner == winner_text:
-                    return 1
+                    return 1, False
                 elif winner == loser_text:
-                    return 0
+                    return 0, False
                 else:  # if "error"
-                    return 0.5  # effectively a tie
+                    return 0.5, True  # effectively a tie, flagged as a judge error
             else:
-                return 0.5
+                return 0.5, True
 
         # if debug, do not multi-thread
         if args.debug:
@@ -370,19 +393,30 @@ def main():
                 loser_text = "B"
 
             if win == winner_text:
-                return 1
+                return 1, False
             elif win == loser_text:
-                return 0
+                return 0, False
             else:  # if "error"
-                return 0.5  # effectively a tie
+                return 0.5, True  # effectively a tie, flagged as a judge error
 
         results = [process_shuffled(w, s) for w, s in zip(winners, is_shuffled)]
+
+    # split (score, judge_error) pairs
+    judge_errors = [bool(r[1]) for r in results]
+    results = [r[0] for r in results]
+    num_judge_errors = sum(judge_errors)
+    if num_judge_errors:
+        handling = "scored as ties (0.5)" if args.judge_error_score == "tie" else "left out of the subset scores"
+        logger.warning(
+            f"{num_judge_errors} of {len(results)} judge replies had no verdict (judge error) and were {handling}"
+        )
 
     ############################
     # Print & process results
     ############################
     # add column for results for easy printing
     out_dataset = dataset.add_column("results", results)
+    out_dataset = out_dataset.add_column("judge_error", judge_errors)
 
     # add subsets back (removed so it's not handled by cuda)
     out_dataset = out_dataset.add_column("subset", subsets)
@@ -407,15 +441,19 @@ def main():
     results_grouped["model"] = model_name
     results_grouped["model_type"] = model_type
     results_grouped["chat_template"] = args.chat_template
+    results_grouped["judge_error_score"] = args.judge_error_score
+    results_grouped["judge_errors"] = {}
 
     # print per subset and log into results_grouped file
     present_subsets = np.unique(subsets)
     for subset in present_subsets:
         subset_dataset = out_dataset.filter(lambda example: example["subset"] == subset)
-        num_correct = sum(subset_dataset["results"])
-        num_total = len(subset_dataset["results"])
-        print(f"{subset}: {num_correct}/{num_total} ({num_correct/num_total})")
-        results_grouped[subset] = num_correct / num_total
+        score, num_correct, num_total, num_errors = subset_score(
+            subset_dataset["results"], subset_dataset["judge_error"], args.judge_error_score
+        )
+        print(f"{subset}: {num_correct}/{num_total} ({score}), judge errors: {num_errors}")
+        results_grouped[subset] = score
+        results_grouped["judge_errors"][str(subset)] = num_errors
 
     # log leaderboard aggregated results
     if not args.pref_sets:
@@ -449,6 +487,7 @@ def main():
     scores_dict = out_dataset.to_dict()
     scores_dict["model"] = model_name
     scores_dict["model_type"] = model_type
+    scores_dict["judge_error_score"] = args.judge_error_score
 
     sub_path_scores = "eval-set-scores/" if not args.pref_sets else "pref-sets-scores/"
 
