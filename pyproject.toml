@@ -48,7 +48,7 @@ dependencies = [
     "torchvision",
     "torchaudio",
     "tiktoken",
-    "transformers==5.25.1",
+    "transformers==5.17.0",
     "wandb",
 ]
 
@@ -71,9 +71,9 @@ api = [
     "together",
 ]
 # Local LLM inference via vLLM (requires Linux + CUDA, pins torch version)
-# PyPI ships x86_64 and aarch64 wheels; both are built against CUDA 13.0 (as is PyPI torch 2.14)
+# PyPI ships x86_64 and aarch64 wheels; both are built against CUDA 13.0 (as is PyPI torch 2.13)
 vllm = [
-    "vllm==0.35.0; sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')",
+    "vllm==0.32.0; sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')",
 ]
 # Full generative setup (API + vLLM) - backwards compatible alias
 generative = [

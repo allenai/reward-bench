@@ -342,7 +342,7 @@ Two Docker images are available:
 | `rewardbench` | `Dockerfile` | Reward models, API-based LLM judges | ~5-10 min |
 | `rewardbench-vllm` | `Dockerfile.vllm` | Local LLM inference via vLLM | ~45 min |
 
-The base image uses torch ≤2.8 with prebuilt flash-attn wheels. The vllm image uses torch 2.14 (required by vllm; CUDA 13.0 wheels, so the host needs NVIDIA driver >= 580) and vllm's bundled attention kernels.
+The base image uses torch ≤2.8 with prebuilt flash-attn wheels. The vllm image uses torch 2.13 (required by vllm; CUDA 13.0 wheels, so the host needs NVIDIA driver >= 580) and vllm's bundled attention kernels.
 
 To build locally:
 ```bash

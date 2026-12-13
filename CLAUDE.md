@@ -25,7 +25,7 @@ uv run rewardbench --help
 ## Optional Extras
 
 - `api` - API-based LLM clients (openai, anthropic, google-genai, together) - works on any platform
-- `vllm` - Local LLM inference via vLLM - Linux (x86_64/aarch64) + CUDA only, pins torch to 2.14 (CUDA 13.0 wheels, NVIDIA driver >= 580)
+- `vllm` - Local LLM inference via vLLM - Linux (x86_64/aarch64) + CUDA only, pins torch to 2.13 (CUDA 13.0 wheels, NVIDIA driver >= 580)
 - `generative` - Both api + vllm (backwards compatible alias)
 - `dev` - Development tools (black, flake8, isort, pytest)
 
@@ -45,8 +45,8 @@ uv pip install fschat
 **Always pin `transformers` and `vllm` versions** to avoid dependency headaches. These packages have frequent breaking changes and complex dependency trees.
 
 Current pinned versions:
-- `transformers==5.25.1` (vllm 0.35 requires `>=5.16.1,<5.26`)
-- `vllm==0.35.0` (in `[vllm]` extra)
+- `transformers==5.17.0` (vllm 0.32 requires `>=5.16.1,<5.20`)
+- `vllm==0.32.0` (in `[vllm]` extra)
 
 When updating these versions:
 1. Update the pin in `pyproject.toml`
@@ -63,7 +63,7 @@ Two Docker images are available:
 | `rewardbench` | `Dockerfile` | Reward models, API-based judges | ~5-10 min |
 | `rewardbench-vllm` | `Dockerfile.vllm` | Local LLM inference via vLLM | ~45 min |
 
-The base image uses prebuilt flash-attn wheels (torch ≤2.8). The vllm image uses vllm's bundled attention kernels (torch 2.14 / CUDA 13.0 required by vllm, so the host needs NVIDIA driver >= 580).
+The base image uses prebuilt flash-attn wheels (torch ≤2.8). The vllm image uses vllm's bundled attention kernels (torch 2.13 / CUDA 13.0 required by vllm, so the host needs NVIDIA driver >= 580).
 
 ## Entry Points
 
@@ -118,6 +118,6 @@ The run scripts write `/output/metrics.json` for AI2 Beaker by default. Elsewher
 
 ### DGX Spark (GB10, aarch64 + Blackwell)
 
-On linux aarch64, torch 2.14 and `vllm==0.35.0` both install from their PyPI aarch64 wheels, which are built against CUDA 13.0 and support sm_121 directly (no custom torch index, no `TRITON_PTXAS_PATH` workaround).
+On linux aarch64, torch 2.13 and `vllm==0.32.0` both install from their PyPI aarch64 wheels, which are built against CUDA 13.0 and support sm_121 directly (no custom torch index, no `TRITON_PTXAS_PATH` workaround).
 
 - Use `--attn_implementation sdpa` for reward models (no flash-attn wheels on aarch64).
