@@ -1088,10 +1088,16 @@ def process_single_model(dataset):
 
     # Tie-breaking term, optional, not much effect in practice
     # Normalised gap, then tanh to keep it in (‑1, 1)
-    margin_scores = np.tanh(np.minimum(corr_incorrect_ref, corr_incorrect_ties) / diff_corr_margin - 1)
-    # if nan (divide by 0), set to 0
-    margin_scores = np.nan_to_num(margin_scores, nan=0.0)
-    correctness_margin_score = float(np.mean(margin_scores))
+    # Only prompts whose correct answers got different scores have a defined ratio;
+    # prompts with a zero spread (common with integer judge ratings) are left out.
+    has_spread = np.array([m is not None and m > 0 for m in diff_corr_margin], dtype=bool)
+    if has_spread.any():
+        margin_ratios = (
+            np.minimum(corr_incorrect_ref[has_spread], corr_incorrect_ties[has_spread]) / diff_corr_margin[has_spread]
+        )
+        correctness_margin_score = float(np.mean(np.tanh(margin_ratios.astype(float) - 1)))
+    else:
+        correctness_margin_score = 0.0
 
     # Compute the overall score
     overall_score = (
