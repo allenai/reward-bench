@@ -39,9 +39,7 @@ def test_peft_loader_keeps_base_and_adapter_revisions_separate(monkeypatch):
         local_files_only=True,
     )
     assert result is wrapped
-    config_loader.assert_called_once_with(
-        "owner/adapter", revision="adapter-sha", local_files_only=True
-    )
+    config_loader.assert_called_once_with("owner/adapter", revision="adapter-sha", local_files_only=True)
     base_loader.assert_called_once_with(
         "owner/base",
         revision="base-sha",
@@ -66,9 +64,7 @@ def test_peft_loader_rejects_missing_base(monkeypatch):
         "peft",
         SimpleNamespace(
             PeftConfig=SimpleNamespace(
-                from_pretrained=lambda *args, **kwargs: SimpleNamespace(
-                    base_model_name_or_path=None, revision=None
-                )
+                from_pretrained=lambda *args, **kwargs: SimpleNamespace(base_model_name_or_path=None, revision=None)
             ),
             PeftModel=SimpleNamespace(),
         ),

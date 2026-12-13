@@ -45,8 +45,8 @@ uv pip install fschat
 **Always pin `transformers` and `vllm` versions** to avoid dependency headaches. These packages have frequent breaking changes and complex dependency trees.
 
 Current pinned versions:
-- `transformers==5.17.0` (vllm 0.31 requires `>=5.10.4,<5.18`)
-- `vllm==0.31.0` (in `[vllm]` extra)
+- `transformers==5.17.0` (vllm 0.32 requires `>=5.16.1,<5.20`)
+- `vllm==0.32.0` (in `[vllm]` extra)
 
 When updating these versions:
 1. Update the pin in `pyproject.toml`
@@ -118,6 +118,6 @@ The run scripts write `/output/metrics.json` for AI2 Beaker by default. Elsewher
 
 ### DGX Spark (GB10, aarch64 + Blackwell)
 
-On linux aarch64, torch 2.13 and `vllm==0.31.0` both install from their PyPI aarch64 wheels, which are built against CUDA 13.0 and support sm_121 directly (no custom torch index, no `TRITON_PTXAS_PATH` workaround).
+On linux aarch64, torch 2.13 and `vllm==0.32.0` both install from their PyPI aarch64 wheels, which are built against CUDA 13.0 and support sm_121 directly (no custom torch index, no `TRITON_PTXAS_PATH` workaround).
 
 - Use `--attn_implementation sdpa` for reward models (no flash-attn wheels on aarch64).
