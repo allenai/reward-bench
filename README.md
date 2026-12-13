@@ -4,6 +4,7 @@
   <a href="https://huggingface.co/spaces/allenai/reward-bench">Leaderboard</a> 📐 |
   <a href="https://huggingface.co/datasets/allenai/reward-bench-2">Eval. Dataset</a> |
   <a href="https://huggingface.co/datasets/allenai/reward-bench-2-results">Results</a> 📊 | 
+  <a href="./ADDITIONAL_RESULTS.md">Additional Results</a> 📋 |
   <a href="https://huggingface.co/collections/allenai/reward-bench-2-683d2612a4b3e38a3e53bb51">Trained Models</a> 🏆 | 
   <a href="https://arxiv.org/abs/2506.01937"> Paper📝 </a>
 </p>
@@ -154,10 +155,11 @@ export HF_TOKEN="{your_token}"
 
 For training, we recommend using [`open-instruct`](https://github.com/allenai/open-instruct).
 
-## Contribute Your Model
+## Maintenance Status & Additional Results
 
-For now, in order to contribute your model to the leaderboard, open an issue with the model name on HuggingFace (you can still evaluate local models with RewardBench, see below).
-If custom code is needed, please open a PR that enables it in our inference stack (see [`rewardbench/models`](https://github.com/allenai/reward-bench/tree/main/rewardbench/models) for more information).
+RewardBench is in **maintenance mode**, and the public Hugging Face leaderboard is no longer actively updated. You can still evaluate any model locally using `scripts/run_v2.py` (or `rewardbench` for v1) and report scores on your model card.
+
+Additional RewardBench 2 evaluations run on community-requested models after the leaderboard froze are recorded in [`ADDITIONAL_RESULTS.md`](ADDITIONAL_RESULTS.md). Small bug fixes for existing scripts remain welcome via PR, though we are generally not accepting new model-specific inference harnesses.
 
 # Evaluating Models
 
