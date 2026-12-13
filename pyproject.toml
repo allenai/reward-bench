@@ -30,7 +30,6 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
-    "License :: OSI Approved :: Apache Software License",
     "Operating System :: OS Independent",
 ]
 requires-python = ">=3.11,<3.14"
@@ -92,6 +91,16 @@ Repository = "https://github.com/allenai/reward-bench"
 
 [tool.hatch.build.targets.wheel]
 packages = ["rewardbench", "scripts"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/rewardbench",
+    "/scripts",
+    "/tests",
+    "/README.md",
+    "/LICENSE",
+    "/pyproject.toml",
+]
 
 [dependency-groups]
 dev = [
