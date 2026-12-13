@@ -106,6 +106,42 @@ def get_args():
     parser.add_argument(
         "--force_local", action="store_true", default=False, help="force local run, even if model is on Together API"
     )
+    parser.add_argument(
+        "--runoff_tau",
+        type=float,
+        default=0.80,
+        help="close-margin Pass-1 threshold for selective Top-2 Swap+CoT runoff (Decision-1 models)",
+    )
+    parser.add_argument(
+        "--runoff_weight",
+        type=float,
+        default=0.65,
+        help="blend weight on pairwise Swap+CoT log-odds during close-margin runoff (Decision-1 models)",
+    )
+    parser.add_argument(
+        "--dual_score_weight",
+        type=float,
+        default=0.0,
+        help="optional Pass-1 5-point rubric score weight (0.0 default; 0.25 stacked dual-head)",
+    )
+    parser.add_argument(
+        "--constraint_4way_weight",
+        type=float,
+        default=1.5,
+        help="4-way Constraint-Checklist log-probability blend weight (Decision-1 models)",
+    )
+    parser.add_argument(
+        "--constraint_2way_weight",
+        type=float,
+        default=0.5,
+        help="Top-2 pairwise Constraint-Checklist log-odds blend weight (Decision-1 models)",
+    )
+    parser.add_argument(
+        "--disable_constraint_judge",
+        action="store_true",
+        default=False,
+        help="disable Constraint-Verification Judge Mode and run close-margin runoff only (Decision-1 models)",
+    )
     args = parser.parse_args()
     return args
 
@@ -137,13 +173,29 @@ def main():
         assert len(args.model) % 2 == 1
 
     # define variable if is API or local
+    is_decision_rm = isinstance(args.model, str) and (
+        "decision-1-reward" in args.model or "decision-rm" in args.model.lower()
+    )
     if args.force_local:
         is_api_models = False
     else:
         is_api_models = isinstance(args.model, list) or args.model in API_MODEL_LIST
 
-    # if model isn't API, load via vllm
-    if not is_api_models:
+    # if model isn't API and isn't native PyTorch DecisionRM, load via vllm
+    if is_decision_rm:
+        from rewardbench.models.decision_rm import DecisionRMGenerativeJudge
+
+        decision_judge = DecisionRMGenerativeJudge.from_pretrained(
+            args.model,
+            trust_remote_code=True,
+            tau=args.runoff_tau,
+            w_pair=args.runoff_weight,
+            dual_score_weight=args.dual_score_weight,
+            enable_constraint_judge=not args.disable_constraint_judge,
+            w_4w=args.constraint_4way_weight,
+            w_2w=args.constraint_2way_weight,
+        )
+    elif not is_api_models:
         from vllm import LLM, SamplingParams
 
         # if multi gpu, set multiproc method to spawn
@@ -234,7 +286,9 @@ def main():
     #     os.remove(output_path)
     # logger.info(f"**Outputting scores to {output_path}**")
 
-    if is_api_models:
+    if is_decision_rm:
+        results, results_ties = decision_judge.evaluate_datasets(dataset, ties_dataset, logger=logger)
+    elif is_api_models:
         ############################
         # Run inference via API
         ############################
