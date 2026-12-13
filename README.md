@@ -159,7 +159,7 @@ For training, we recommend using [`open-instruct`](https://github.com/allenai/op
 
 RewardBench is in **maintenance mode**, and the public Hugging Face leaderboard is no longer actively updated. You can still evaluate any model locally using `scripts/run_v2.py` (or `rewardbench` for v1) and report scores on your model card.
 
-Additional RewardBench 2 evaluations run on community-requested models after the leaderboard froze are recorded in [`ADDITIONAL_RESULTS.md`](ADDITIONAL_RESULTS.md). Small bug fixes for existing scripts remain welcome via PR, though we are generally not accepting new model-specific inference harnesses.
+Additional RewardBench 2 evaluations run on community-requested models after the leaderboard froze are recorded in [`ADDITIONAL_RESULTS.md`](ADDITIONAL_RESULTS.md). Small bug fixes and clean model inference integrations remain welcome via PR.
 
 # Evaluating Models
 
