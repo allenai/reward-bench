@@ -15,13 +15,9 @@ def build_peft_reward_model(model_name_or_path: str, **kwargs: Any) -> torch.nn.
 
     adapter_revision = kwargs.pop("revision", None)
     hub_kwargs = {
-        key: kwargs[key]
-        for key in ("token", "cache_dir", "local_files_only", "force_download")
-        if key in kwargs
+        key: kwargs[key] for key in ("token", "cache_dir", "local_files_only", "force_download") if key in kwargs
     }
-    adapter_config = PeftConfig.from_pretrained(
-        model_name_or_path, revision=adapter_revision, **hub_kwargs
-    )
+    adapter_config = PeftConfig.from_pretrained(model_name_or_path, revision=adapter_revision, **hub_kwargs)
     if not adapter_config.base_model_name_or_path:
         raise ValueError("The PEFT reward adapter must identify its base model.")
     base = AutoModelForSequenceClassification.from_pretrained(

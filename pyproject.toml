@@ -27,13 +27,13 @@ authors = [
 ]
 classifiers = [
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "License :: OSI Approved :: Apache Software License",
     "Operating System :: OS Independent",
 ]
-requires-python = ">=3.10,<3.14"
+requires-python = ">=3.11,<3.14"
 dependencies = [
     "accelerate",
     "bitsandbytes",
@@ -48,7 +48,7 @@ dependencies = [
     "torchvision",
     "torchaudio",
     "tiktoken",
-    "transformers==5.17.0",
+    "transformers==5.25.1",
     "wandb",
 ]
 
@@ -71,9 +71,9 @@ api = [
     "together",
 ]
 # Local LLM inference via vLLM (requires Linux + CUDA, pins torch version)
-# PyPI ships x86_64 and aarch64 wheels; both are built against CUDA 13.0 (as is PyPI torch 2.13)
+# PyPI ships x86_64 and aarch64 wheels; both are built against CUDA 13.0 (as is PyPI torch 2.14)
 vllm = [
-    "vllm==0.31.0; sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')",
+    "vllm==0.35.0; sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')",
 ]
 # Full generative setup (API + vLLM) - backwards compatible alias
 generative = [
@@ -87,8 +87,8 @@ rewardbench = "rewardbench.rewardbench:main"
 rewardbench-gen = "scripts.run_generative:main"
 
 [project.urls]
-Homepage = "https://github.com/allenai/rewardbench"
-Repository = "https://github.com/allenai/rewardbench"
+Homepage = "https://github.com/allenai/reward-bench"
+Repository = "https://github.com/allenai/reward-bench"
 
 [tool.hatch.build.targets.wheel]
 packages = ["rewardbench", "scripts"]
@@ -104,6 +104,10 @@ dev = [
 # vllm only ships x86_64/aarch64 Linux wheels; skip resolving exotic Linux arches (e.g. s390x, where
 # vllm's protobuf pin conflicts with google-generativeai)
 [tool.uv]
+# Prevent together>=2.40's filelock<4 cap from pulling vulnerable filelock 3.x on macOS/Windows
+constraint-dependencies = [
+    "filelock>=4.3.0",
+]
 environments = [
     "sys_platform == 'darwin'",
     "sys_platform == 'win32'",
@@ -112,7 +116,7 @@ environments = [
 
 [tool.black]
 line-length = 119
-target-version = ["py310"]
+target-version = ["py311"]
 
 [tool.isort]
 profile = "black"

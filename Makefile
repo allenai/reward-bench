@@ -6,7 +6,7 @@ export PYTHONPATH = src
 check_dirs := rewardbench scripts analysis tests
 
 style:
-	uv run black --line-length 119 --target-version py310 $(check_dirs)
+	uv run black --line-length 119 --target-version py311 $(check_dirs)
 	uv run isort $(check_dirs) --profile black
 
 quality:

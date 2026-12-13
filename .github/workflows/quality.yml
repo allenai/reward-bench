@@ -20,7 +20,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v5
       - name: Setup Python environment
-        run: uv python install 3.10
+        run: uv python install 3.11
       - name: Install dependencies
         run: uv sync --extra dev
       - name: Code quality

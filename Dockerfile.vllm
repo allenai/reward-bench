@@ -46,7 +46,7 @@ ENV PATH="/root/.local/bin:$PATH"
 # Copy dependency manifests first (better layer caching)
 COPY pyproject.toml uv.lock ./
 
-# Install dependencies with vllm (vllm pins torch 2.13, CUDA 13.0 wheels: host needs NVIDIA driver >= 580)
+# Install dependencies with vllm (vllm pins torch 2.14, CUDA 13.0 wheels: host needs NVIDIA driver >= 580)
 RUN uv sync --frozen --no-install-project --extra generative
 
 # vLLM bundles its own flash-attn, no need to install separately

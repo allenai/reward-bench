@@ -52,7 +52,7 @@ ENV PATH="/root/.local/bin:$PATH"
 COPY pyproject.toml uv.lock ./
 
 # Install dependencies (api extra, NO vllm)
-# Note: uv sync uses lockfile which has torch 2.13, we'll downgrade after
+# Note: uv sync uses lockfile which has torch 2.14, we'll downgrade after
 RUN uv sync --frozen --no-install-project --extra api
 
 # Downgrade torch to 2.8 so we can use prebuilt flash-attn wheels
