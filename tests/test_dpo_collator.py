@@ -1,6 +1,8 @@
+from types import SimpleNamespace
+
 import torch
 
-from rewardbench import DPODataCollatorWithPadding
+from rewardbench import DPODataCollatorWithPadding, DPOInference
 
 
 def test_dpo_collator_pads_prompt_left_and_completions_right():
@@ -30,3 +32,22 @@ def test_dpo_collator_pads_prompt_left_and_completions_right():
     assert torch.equal(batch["chosen_attention_mask"], torch.tensor([[1, 1, 1, 1], [1, 1, 0, 0]]))
     assert torch.equal(batch["chosen_labels"], torch.tensor([[-100, -100, -100, 4], [-100, 6, -100, -100]]))
     assert batch["prompt"] == ["a", "b"]
+
+
+def test_dpo_tokenize_row_keeps_prompt_text_quoted_in_answers():
+    class CharTokenizer:
+        bos_token_id, eos_token_id, pad_token_id = 1, 2, 0
+
+        def __call__(self, text, add_special_tokens=False):
+            return {"input_ids": list(map(ord, text)), "attention_mask": [1] * len(text)}
+
+    model = torch.nn.Identity()
+    model.config = SimpleNamespace(is_encoder_decoder=False)
+    dpo = DPOInference(model, None, CharTokenizer(), accelerator=None)
+    prompt = "Repeat me."
+    answers = {"chosen": prompt, "rejected": "I will not say Repeat me."}
+    row = dpo.tokenize_row({"prompt": prompt, **{f"text_{key}": prompt + text for key, text in answers.items()}})
+
+    for key, answer in answers.items():
+        assert row[f"{key}_input_ids"] == [1, *map(ord, prompt + answer), 2]
+        assert row[f"{key}_labels"] == [-100] * (1 + len(prompt)) + [*map(ord, answer), 2]
