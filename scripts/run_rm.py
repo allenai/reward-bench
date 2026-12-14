@@ -298,7 +298,9 @@ def main():
         for step, batch in enumerate(tqdm(dataloader, desc="RM batch steps")):
             logger.info(f"RM inference step {step}/{len(dataloader)}")
 
-            if model_type == "Custom Classifier":
+            # pairwise pipelines (PairRM, SteamSHP, ...) take chosen and rejected together; ArmoRM is a
+            # "Custom Classifier" that scores one text at a time, like the sequence classifiers below
+            if custom_dialogue:
                 text_rejected = [b["text_rejected"] for b in batch]
                 text_chosen = [b["text_chosen"] for b in batch]
                 results_sub = reward_pipe(text_chosen, text_rejected, **reward_pipeline_kwargs)
