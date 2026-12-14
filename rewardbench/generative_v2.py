@@ -603,6 +603,11 @@ def chat_completion_gemini(model, conv, temperature, max_tokens, api_dict=None):
                 # If the finish reason was SAFETY, the safety ratings have more details.
                 print(f"Safety ratings {response.candidates[0].safety_ratings}")
             else:
+                if output is None:
+                    # google-genai returns None instead of raising ValueError when the reply has no text,
+                    # e.g. a blocked prompt or a thinking model that spent max_output_tokens on thinking
+                    print(f"No text in Gemini response, prompt feedback {response.prompt_feedback}")
+                    output = "error"
                 break
         except Exception as e:
             print(f"Failed to connect to Gemini API: {e}")
