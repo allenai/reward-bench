@@ -83,21 +83,19 @@ class DPOInference:
                 raise ValueError(f"rejected should be an str but got {type(rejected)}")
             rejected_tokens = self.build_tokenized_answer(prompt, rejected)
 
-            # add BOS token to head of prompt
-            prompt_tokens["prompt_input_ids"] = [self.tokenizer.bos_token_id] + prompt_tokens["prompt_input_ids"]
-            chosen_tokens["prompt_input_ids"] = [self.tokenizer.bos_token_id] + chosen_tokens["prompt_input_ids"]
-            rejected_tokens["prompt_input_ids"] = [self.tokenizer.bos_token_id] + rejected_tokens["prompt_input_ids"]
+            # add BOS token to head of prompt, unless the chat template already rendered it
+            bos_token_id = self.tokenizer.bos_token_id
+            for tokens in [prompt_tokens, chosen_tokens, rejected_tokens]:
+                if not tokens["prompt_input_ids"] or tokens["prompt_input_ids"][0] != bos_token_id:
+                    tokens["prompt_input_ids"] = [bos_token_id] + tokens["prompt_input_ids"]
+                    tokens["prompt_attention_mask"] = [1] + tokens["prompt_attention_mask"]
 
-            prompt_tokens["prompt_attention_mask"] = [1] + prompt_tokens["prompt_attention_mask"]
-            chosen_tokens["prompt_attention_mask"] = [1] + chosen_tokens["prompt_attention_mask"]
-            rejected_tokens["prompt_attention_mask"] = [1] + rejected_tokens["prompt_attention_mask"]
-
-            # add EOS token to end of answer
-            chosen_tokens["input_ids"].append(self.tokenizer.eos_token_id)
-            chosen_tokens["attention_mask"].append(1)
-
-            rejected_tokens["input_ids"].append(self.tokenizer.eos_token_id)
-            rejected_tokens["attention_mask"].append(1)
+            # add EOS token to end of answer, unless the chat template already ended it with EOS
+            eos_token_id = self.tokenizer.eos_token_id
+            for tokens in [chosen_tokens, rejected_tokens]:
+                if not tokens["input_ids"] or tokens["input_ids"][-1] != eos_token_id:
+                    tokens["input_ids"].append(eos_token_id)
+                    tokens["attention_mask"].append(1)
 
             longer_response_length = max(len(chosen_tokens["input_ids"]), len(rejected_tokens["input_ids"]))
 
