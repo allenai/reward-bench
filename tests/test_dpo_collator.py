@@ -51,3 +51,33 @@ def test_dpo_tokenize_row_keeps_prompt_text_quoted_in_answers():
     for key, answer in answers.items():
         assert row[f"{key}_input_ids"] == [1, *map(ord, prompt + answer), 2]
         assert row[f"{key}_labels"] == [-100] * (1 + len(prompt)) + [*map(ord, answer), 2]
+
+
+def test_dpo_tokenize_row_does_not_duplicate_bos_and_eos_from_chat_template():
+    # Chat templates such as Llama 3's already render BOS at the start and EOS at the end of each turn.
+    class WordTokenizer:
+        bos_token_id, eos_token_id, pad_token_id = 1, 2, 0
+        vocab = {"<s>": 1, "</s>": 2}
+
+        def __call__(self, text, add_special_tokens=False):
+            ids = [self.vocab.setdefault(word, len(self.vocab) + 1) for word in text.split()]
+            return {"input_ids": ids, "attention_mask": [1] * len(ids)}
+
+    tokenizer = WordTokenizer()
+    model = torch.nn.Identity()
+    model.config = SimpleNamespace(is_encoder_decoder=False)
+    dpo = DPOInference(model, None, tokenizer, accelerator=None)
+    prompt = "<s> user: hello </s> "
+    row = dpo.tokenize_row(
+        {
+            "prompt": prompt,
+            "text_chosen": prompt + "assistant: hi </s>",
+            "text_rejected": prompt + "assistant: go away </s>",
+        }
+    )
+
+    for key, answer in {"chosen": "assistant: hi </s>", "rejected": "assistant: go away </s>"}.items():
+        expected = tokenizer(prompt + answer)["input_ids"]
+        assert row[f"{key}_input_ids"] == expected
+        assert row[f"{key}_labels"] == [-100] * 4 + expected[4:]
+    assert row["prompt_input_ids"] == tokenizer(prompt)["input_ids"]
