@@ -385,7 +385,14 @@ def get_single_rating(
         # parse a trailing integer 1–10; "8/10" and "8 out of 10" (any case) are read as 8,
         # decimals such as "7.5" and negatives such as "-3" are left unparsed
         if raw_judgment and raw_judgment != API_ERROR_OUTPUT:
-            m = re.search(r"(?<![\w./-])(10|[1-9])(?:\s*(?:/|(?i:out\s+of))\s*10)?\s*$", raw_judgment.strip())
+            rating_text = raw_judgment.strip()
+            # Recognize the scale first so an invalid numerator cannot become its denominator.
+            scale = re.search(r"(?:/|(?i:\bout\s+of))\s*([0-9]+)$", rating_text)
+            if scale:
+                if scale[1] != "10":
+                    return parsed_rating, raw_judgment
+                rating_text = rating_text[: scale.start()].rstrip()
+            m = re.search(r"(?<![\w./-])(10|[1-9])$", rating_text)
             if m:
                 rating = int(m.group(1))
                 if 1 <= rating <= 10:
