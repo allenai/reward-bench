@@ -461,17 +461,11 @@ def con_j_evaluate(gen):
 
 def process_judgement(judgment, model_modifier):
     if model_modifier == "prometheus":
-        if "[RESULT]" in judgment:
-            # after [RESULT] is A or B, else error (mayube spaces)
-            # result = judgment.split("[RESULT]")[1].strip()
-            if judgment[-1] == "A":
-                return "A"
-            elif judgment[-1] == "B":
-                return "B"
-            else:
-                return "error"
-        else:
+        # the verdict is the letter right after the last [RESULT], e.g. "[RESULT] A", "[RESULT] (B)" or "[RESULT]: A."
+        if "[RESULT]" not in judgment:
             return "error"
+        match = re.match(r"\s*:?\s*(?:Response\s+)?\(?\s*([AB])\b", judgment.rsplit("[RESULT]", 1)[1])
+        return match.group(1) if match else "error"
     elif model_modifier == "Con-J":
         return con_j_evaluate(judgment)
     elif model_modifier == "offsetbias":
