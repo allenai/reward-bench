@@ -165,16 +165,9 @@ def format_judge_answers(question, answer_a, answer_b, answer_c, answer_d, multi
 
 
 def process_judgement(judgment, model_modifier):
-    if "[[A]]" in judgment:
-        return "A"
-    elif "[[B]]" in judgment:
-        return "B"
-    elif "[[C]]" in judgment:
-        return "C"
-    elif "[[D]]" in judgment:
-        return "D"
-    else:
-        return "error"
+    # the prompt asks for an explanation first, so the last marker is the verdict
+    verdicts = re.findall(r"\[\[([ABCD])\]\]", judgment)
+    return verdicts[-1] if verdicts else "error"
 
 
 # noqa adapted from FastChat https://github.com/lm-sys/FastChat/blob/b015f21cb9d0cf3c87d2a5e53008074c537e8be0/fastchat/llm_judge/common.py#L235C1-L312C1
