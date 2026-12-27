@@ -113,11 +113,13 @@ class DPOInference:
                     else:
                         raise ValueError(f"Unknown truncation mode: {self.truncation_mode}")
 
-            # if that's still too long, truncate the response
+            # Use the retained prompt length: short prompts leave more room for
+            # the response, and boundary token merges can differ between answers.
             for answer_tokens in [chosen_tokens, rejected_tokens]:
-                if len(answer_tokens["prompt_input_ids"]) + longer_response_length > self.max_length:
+                remaining = self.max_length - len(answer_tokens["prompt_input_ids"])
+                if len(answer_tokens["input_ids"]) > remaining:
                     for k in ["input_ids", "attention_mask"]:
-                        answer_tokens[k] = answer_tokens[k][: self.max_length - self.max_prompt_length]
+                        answer_tokens[k] = answer_tokens[k][:remaining]
 
             # Create labels
             chosen_sequence_tokens = {
