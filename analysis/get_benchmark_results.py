@@ -87,6 +87,15 @@ CLOSED_MODEL_LIST = [
 ]
 
 
+def _section_average(subsets: pd.DataFrame) -> np.ndarray:
+    # Concatenating model files fills missing subsets with NaN. Omit their
+    # weights per model and leave an entirely unmeasured section missing.
+    scores = subsets.to_numpy(dtype=float, na_value=np.nan)
+    masked = np.ma.masked_array(scores, np.isnan(scores))
+    weights = [EXAMPLE_COUNTS[name] for name in subsets]
+    return np.ma.average(masked, axis=1, weights=weights).filled(np.nan)
+
+
 def get_average_over_rewardbench(
     df: pd.DataFrame,
     df_prefs: pd.DataFrame,
@@ -95,10 +104,7 @@ def get_average_over_rewardbench(
     """Get average over a strict subset of reward models"""
     new_df = df.copy()
     for subset, sub_subsets in SUBSET_MAPPING.items():
-        subset_cols = [col for col in new_df.columns if col in sub_subsets]
-        sub_data = new_df[subset_cols].values  # take the relevant column values
-        sub_counts = [EXAMPLE_COUNTS[s] for s in subset_cols]  # take the example counts
-        new_df[subset] = np.average(sub_data, axis=1, weights=sub_counts)
+        new_df[subset] = _section_average(df.filter(items=sub_subsets))
 
     data_cols = list(SUBSET_MAPPING.keys())
     keep_columns = ["model"] + ["model_type"] + data_cols
@@ -183,17 +189,11 @@ def main():
         all_results["Pref Sets - Overview"] = _multiply_numbered_cols_by(100, hf_prefs_df)
 
         for category, subsets in SUBSET_MAPPING.items():
-            df_per_category = hf_evals_df[subsets]
+            df_per_category = hf_evals_df.filter(items=subsets)
+            average = _section_average(df_per_category)
             df_per_category.insert(0, "model", hf_evals_df["model"].to_list())
             df_per_category.insert(1, "model_type", hf_evals_df["model_type"].to_list())
-
-            wt_average = []
-            for _, row in hf_evals_df[subsets].iterrows():
-                scores = [row[s] for s in subsets]
-                weights = [EXAMPLE_COUNTS.get(s) for s in subsets]
-                wt_average.append(np.average(scores, weights=weights))
-
-            df_per_category.insert(2, "average", wt_average)
+            df_per_category.insert(2, "average", average)
             all_results[category] = df_per_category
 
     for name, df in all_results.items():
