@@ -75,7 +75,7 @@ def get_args():
     parser.add_argument("--do_not_save", action="store_true", help="do not save results to hub (for debugging)")
     parser.add_argument("--batch_size", type=int, default=64, help="batch size for inference")
     parser.add_argument("--max_length", type=int, default=2048, help="Max length of RM inputs (passed to pipeline)")
-    parser.add_argument("--debug", action="store_true", help="Debug on small set of examples")
+    parser.add_argument("--debug", action="store_true", help="Debug on up to 10 complete prompts")
     parser.add_argument(
         "--disable_beaker_save", action="store_true", help="disable saving the main results in a file for AI2 Beaker"
     )
@@ -211,21 +211,12 @@ def main():
         custom_dialogue_formatting=custom_dialogue,
         tokenizer=tokenizer,
         logger=logger,
+        max_prompts=10 if args.debug else None,
     )
 
     # copy id for saving, then remove
     ids = dataset["id"]
     dataset = dataset.remove_columns("id")
-
-    # debug: use only 10 examples, corresponding to 40 rows in unrolled dataset
-    if args.debug:
-        dataset = dataset.select(range(40))
-        subsets = subsets[:40]
-        ids = ids[:40]
-
-        # total_completions and num_correct are not unrolled, so take first 10
-        total_completions = total_completions[:10]
-        num_correct = num_correct[:10]
 
     ############################
     # Load reward model pipeline
