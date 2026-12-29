@@ -362,6 +362,7 @@ def rewardbench(args: Args):
         }
         model = model_builder(
             args.model,
+            revision=args.revision,
             trust_remote_code=args.trust_remote_code,
             **model_kwargs,
         )
