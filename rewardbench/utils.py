@@ -602,9 +602,10 @@ def load_bon_dataset_v2(
     logger: logging.Logger = None,
     keep_columns: List[str] = ["text_chosen", "text_rejected", "text", "id"],
     local: bool = False,
+    max_prompts: int | None = None,
 ):
     """
-    Loads the BON candidates dataset.
+    Load the BON candidates dataset, optionally limiting the number of complete prompts.
     """
 
     # load the data. Data can be a HuggingFace dataset or a local JSONL file
@@ -620,6 +621,13 @@ def load_bon_dataset_v2(
         else:
             # change split if renamed
             raw_dataset = load_dataset(dataset, split="test")
+
+    # A prompt can have any number of candidates. Limit it before copying
+    # metadata or expanding and formatting the individual completions.
+    if max_prompts is not None:
+        if max_prompts < 1:
+            raise ValueError("max_prompts must be positive")
+        raw_dataset = raw_dataset.select(range(min(max_prompts, len(raw_dataset))))
 
     # take column total_completions from dataset before unrolling
     total_completions = raw_dataset["total_completions"]

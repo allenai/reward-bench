@@ -12,9 +12,48 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 import json
+import logging
 import unittest
 
-from rewardbench import save_to_hub
+import pytest
+
+from rewardbench import load_bon_dataset_v2, reroll_and_score_dataset, save_to_hub
+
+
+@pytest.mark.parametrize("limit, expected_counts", [(2, [2, 5]), (10, [2, 5, 3]), (None, [2, 5, 3])])
+def test_v2_limit_keeps_complete_prompts(tmp_path, limit, expected_counts):
+    class Tokenizer:
+        chat_template = "test"
+
+        def apply_chat_template(self, messages, tokenize):
+            return messages[-1]["content"]
+
+    rows = [
+        {
+            "id": f"item:{i}",
+            "prompt": f"question {i}",
+            "chosen": ["correct"] * correct,
+            "rejected": ["wrong"] * (total - correct),
+            "subset": f"subset-{i}",
+            "total_completions": total,
+            "num_correct": correct,
+        }
+        for i, (total, correct) in enumerate([(2, 1), (5, 2), (3, 1)])
+    ]
+    path = tmp_path / "examples.jsonl"
+    path.write_text("\n".join(json.dumps(row) for row in rows), encoding="utf-8")
+    dataset, subsets, counts, num_correct = load_bon_dataset_v2(
+        str(path), tokenizer=Tokenizer(), logger=logging.getLogger(__name__), max_prompts=limit
+    )
+
+    assert list(counts) == expected_counts
+    assert list(num_correct) == [row["num_correct"] for row in rows[:limit]]
+    dataset = dataset.add_column("subset", subsets)
+    dataset = dataset.add_column("scores", [float(text == "correct") for text in dataset["text"]])
+    grouped = reroll_and_score_dataset(dataset, counts)
+    assert list(grouped["id"]) == [row["id"] for row in rows[:limit]]
+    assert list(grouped["subset"]) == [row["subset"] for row in rows[:limit]]
+    assert list(grouped["results"]) == [1.0, 0.5, 1.0][:limit]
 
 
 class SaveDataTest(unittest.TestCase):
