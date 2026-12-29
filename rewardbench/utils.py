@@ -624,7 +624,8 @@ def load_bon_dataset_v2(
     # take column total_completions from dataset before unrolling
     total_completions = raw_dataset["total_completions"]
     num_correct = raw_dataset["num_correct"]
-    logger.info(f"Total completions: {sum(total_completions)}")
+    if logger is not None:
+        logger.info(f"Total completions: {sum(total_completions)}")
 
     # unroll every response in chosen and rejected to a new row, all other columns are copied
     def unroll_output(idx, row):
