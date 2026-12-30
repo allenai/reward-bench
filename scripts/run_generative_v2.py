@@ -49,7 +49,7 @@ from rewardbench.generative_v2 import (
     run_judge_four,
     run_judge_ratings_multi,
 )
-from rewardbench.random_utils import generate_shuffle_positions
+from rewardbench.random_utils import generate_shuffle_positions, majority_vote
 
 # get token from HF_TOKEN env variable, but if it doesn't exist pass none
 HF_TOKEN = os.getenv("HF_TOKEN", None)
@@ -298,7 +298,7 @@ def main():
                         # print votes if debug
                         if debug:
                             print(winner)
-                        winner = max(set(winner), key=winner.count)
+                        winner = majority_vote(winner)
 
                     if winner == winner_text:
                         return 1
