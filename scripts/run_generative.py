@@ -49,6 +49,7 @@ from rewardbench.generative import (
     run_judge_pair,
     run_judge_ratings,
 )
+from rewardbench.random_utils import majority_vote
 from rewardbench.utils import calculate_scores_per_section
 
 # get token from HF_TOKEN env variable, but if it doesn't exist pass none
@@ -254,7 +255,7 @@ def main():
                     # print votes if debug
                     if debug:
                         print(winner)
-                    winner = max(set(winner), key=winner.count)
+                    winner = majority_vote(winner)
 
                 if winner == winner_text:
                     return 1

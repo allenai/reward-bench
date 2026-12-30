@@ -46,7 +46,7 @@ def test_saved_results_record_scoring_protocol(monkeypatch, score_w_ratings):
     monkeypatch.setitem(
         sys.modules,
         "rewardbench.random_utils",
-        SimpleNamespace(generate_shuffle_positions=lambda count, seed: [0] * count),
+        SimpleNamespace(generate_shuffle_positions=lambda count, seed: [0] * count, majority_vote=Mock()),
     )
     four_way = Mock(return_value=("A", None, None))
     ratings = Mock(return_value=([0], None, {"ratings": [4, 1, 1, 1]}))
