@@ -189,7 +189,11 @@ def run_judge_four(question, answer_a, answer_b, answer_c, answer_d, model, mult
         winners = []
         judgments = []
         for m in model:
-            winner, _, judgment = run_judge_four(question, answer_a, answer_b, answer_c, answer_d, m, multi_turn)
+            # Gemini gets no system prompt, so its judging instructions must go in the user prompt
+            modifier = "gemini" if m in GEMINI_MODEL_LIST else None
+            winner, _, judgment = run_judge_four(
+                question, answer_a, answer_b, answer_c, answer_d, m, multi_turn, modifier
+            )
             winners.append(winner)
             judgments.append(judgment)
         return winners, user_prompt, judgments

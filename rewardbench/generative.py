@@ -510,7 +510,9 @@ def run_judge_pair(question, answer_a, answer_b, model, multi_turn=False, model_
         winners = []
         judgments = []
         for m in model:
-            winner, _, judgment = run_judge_pair(question, answer_a, answer_b, m, multi_turn)
+            # Gemini gets no system prompt, so its judging instructions must go in the user prompt
+            modifier = "gemini" if m in GEMINI_MODEL_LIST else None
+            winner, _, judgment = run_judge_pair(question, answer_a, answer_b, m, multi_turn, modifier)
             winners.append(winner)
             judgments.append(judgment)
         return winners, user_prompt, judgments
